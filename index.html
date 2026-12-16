@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>zIQ</title>
+<style>html,body{height:100%;margin:0;background:#000}body{display:flex;align-items:center;justify-content:center;font-family:sans-serif}#f{visibility:hidden}a{padding:14px 26px;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-weight:600}</style>
+<script>
+// ===== CHANGE THE SONG HERE: put the new link between the quotes =====
+var SONG = "https://example.com/your-song-link";
+// ======================================================================
+// Your GoatCounter code (the "ziq" in ziq.goatcounter.com). Empty = no counting.
+var GOATCOUNTER = "";
+
+(function () {
+  if (SONG.indexOf("example.com") !== -1) return;
+  // 1. Count the scan. sendBeacon is fire-and-forget: it never delays the redirect.
+  try {
+    if (GOATCOUNTER) {
+      var from = new URLSearchParams(location.search).get("from") || "direct";
+      var hit = "https://" + GOATCOUNTER + ".goatcounter.com/count?p=" +
+        encodeURIComponent("/scan/" + from) + "&t=" + encodeURIComponent("Scan: " + from) +
+        "&s=" + screen.width + "," + screen.height + "," + (window.devicePixelRatio || 1) +
+        "&rnd=" + Math.random().toString(36).slice(2);
+      if (!(navigator.sendBeacon && navigator.sendBeacon(hit))) new Image().src = hit;
+    }
+  } catch (e) {}
+  // 2. Go. On Android, YouTube links open straight in the YouTube app (browser if not installed).
+  var target = SONG;
+  try {
+    var u = new URL(SONG), h = u.hostname.replace(/^www\.|^m\./, "");
+    if (/Android/i.test(navigator.userAgent) && /^(youtube\.com|youtu\.be|music\.youtube\.com)$/.test(h)) {
+      var pkg = h === "music.youtube.com" ? "com.google.android.apps.youtube.music" : "com.google.android.youtube";
+      var path = h === "youtu.be" ? "www.youtube.com/watch?v=" + u.pathname.slice(1) + (u.search ? "&" + u.search.slice(1) : "")
+                                  : u.host + u.pathname + u.search;
+      target = "intent://" + path + "#Intent;scheme=https;package=" + pkg +
+               ";S.browser_fallback_url=" + encodeURIComponent(SONG) + ";end";
+      // Safety net: if the app didn't open, use the normal link.
+      setTimeout(function () { if (document.visibilityState === "visible") location.replace(SONG); }, 1500);
+    }
+  } catch (e) { target = SONG; }
+  location.replace(target);
+})();
+</script></head>
+<body><div id="f"><a id="song" href="#">Listen now</a></div>
+<script>
+document.getElementById("song").href = SONG;
+setTimeout(function(){document.getElementById("f").style.visibility="visible"},2500);
+</script>
+<noscript><style>#f{visibility:visible}</style></noscript>
+</body></html>

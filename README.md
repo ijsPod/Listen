@@ -1,2 +1,15 @@
-# Listen
-QR Code with a changeable link. 
+# Newest song redirect
+
+The QR code points to this page. It counts the scan, then sends people straight to the song. On Android, YouTube links open in the YouTube app.
+
+## Change the song (works on a phone)
+1. Open this repo on github.com and tap `index.html`.
+2. Tap the pencil (Edit) icon.
+3. Find the line `var SONG = "..."` under "CHANGE THE SONG HERE" and paste the new link between the quotes.
+4. Tap **Commit changes**.
+
+New scans go to the new link within about 10 minutes. Nothing needs reprinting.
+
+## Scan stats
+Scans are counted in GoatCounter (country, device, browser, screen size; nothing personal).
+The truck QR opens `?from=truck`, so its scans show as `/scan/truck`.
