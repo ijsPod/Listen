@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>zIQ</title>
+<link rel="preconnect" href="https://get.geojs.io">
+<link rel="preconnect" href="https://ziq.goatcounter.com">
 <style>html,body{height:100%;margin:0;background:#000}body{display:flex;align-items:center;justify-content:center;font-family:sans-serif}#f{visibility:hidden}a{padding:14px 26px;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-weight:600}</style>
 <script>
 // ===== CHANGE THE SONG HERE: put the new link between the quotes =====
@@ -10,35 +12,67 @@ var SONG = "https://youtu.be/krr2dcq5VmM";
 // ======================================================================
 // Your GoatCounter code (the "ziq" in ziq.goatcounter.com). Empty = no counting.
 var GOATCOUNTER = "ziq";
+// Longest wait (in milliseconds) for the network lookup before going to the song anyway.
+var LOOKUP_WAIT = 500;
 
 (function () {
   if (SONG.indexOf("example.com") !== -1) return;
-  // 1. Count the scan. sendBeacon is fire-and-forget: it never delays the redirect.
-  try {
-    if (GOATCOUNTER) {
-      var from = new URLSearchParams(location.search).get("from") || "direct";
-      var hit = "https://" + GOATCOUNTER + ".goatcounter.com/count?p=" +
-        encodeURIComponent("/scan/" + from) + "&t=" + encodeURIComponent("Scan: " + from) +
+
+  // Send one count to GoatCounter. sendBeacon is fire-and-forget and survives leaving the page.
+  function count(path, title, isEvent) {
+    try {
+      var hit = "https://" + GOATCOUNTER + ".goatcounter.com/count?p=" + encodeURIComponent(path) +
+        "&t=" + encodeURIComponent(title) + (isEvent ? "&e=true" : "") +
         "&s=" + screen.width + "," + screen.height + "," + (window.devicePixelRatio || 1) +
         "&rnd=" + Math.random().toString(36).slice(2);
       if (!(navigator.sendBeacon && navigator.sendBeacon(hit))) new Image().src = hit;
-    }
-  } catch (e) {}
-  // 2. Go. On Android, YouTube links open straight in the YouTube app (browser if not installed).
-  var target = SONG;
+    } catch (e) {}
+  }
+
+  // Where to send people. On Android, YouTube links open straight in the YouTube app.
+  var target = SONG, android = false;
   try {
     var u = new URL(SONG), h = u.hostname.replace(/^www\.|^m\./, "");
     if (/Android/i.test(navigator.userAgent) && /^(youtube\.com|youtu\.be|music\.youtube\.com)$/.test(h)) {
+      android = true;
       var pkg = h === "music.youtube.com" ? "com.google.android.apps.youtube.music" : "com.google.android.youtube";
       var path = h === "youtu.be" ? "www.youtube.com/watch?v=" + u.pathname.slice(1) + (u.search ? "&" + u.search.slice(1) : "")
                                   : u.host + u.pathname + u.search;
       target = "intent://" + path + "#Intent;scheme=https;package=" + pkg +
                ";S.browser_fallback_url=" + encodeURIComponent(SONG) + ";end";
-      // Safety net: if the app didn't open, use the normal link.
-      setTimeout(function () { if (document.visibilityState === "visible") location.replace(SONG); }, 1500);
     }
   } catch (e) { target = SONG; }
-  location.replace(target);
+
+  var gone = false;
+  function go() {
+    if (gone) return; gone = true;
+    if (android) setTimeout(function () { if (document.visibilityState === "visible") location.replace(SONG); }, 1500);
+    location.replace(target);
+  }
+
+  if (!GOATCOUNTER) { go(); return; }
+
+  // 1. The scan itself, plus the phone's language setting (no lookup needed).
+  var from = new URLSearchParams(location.search).get("from");
+  var lang = (navigator.language || "unknown");
+  count(from ? "/scan/" + from : "/scan", "QR scan", false);
+  count("language: " + lang, "Phone language: " + lang, true);
+
+  // 2. The phone's network (carrier or Wi-Fi provider) and its country, from a quick IP lookup.
+  //    Only the network name and country are sent on; the IP address itself is never kept or forwarded.
+  try {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); go(); }, LOOKUP_WAIT);
+    fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (g) {
+        if (gone) return;
+        var net = (g.organization_name || "unknown network") + " (" + (g.country_code || "??") + ")";
+        count("network: " + net, "Network: " + net, true);
+        clearTimeout(timer); go();
+      })
+      .catch(function () { clearTimeout(timer); go(); });
+  } catch (e) { go(); }
 })();
 </script></head>
 <body><div id="f"><a id="song" href="#">Listen now</a></div>
